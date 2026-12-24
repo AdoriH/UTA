@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>うた</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121212">
+<style>
+body{margin:0;background:#121212;transition:background .6s;color:#fff;font-family:system-ui,"Noto Sans JP",sans-serif}
+header{position:sticky;top:0;z-index:2;overflow:hidden;background:#121212;padding:24px 96px 24px 20px;min-height:48px}
+#bg{position:absolute;inset:-30px;background:center/cover;filter:blur(14px) brightness(.45)}
+header>:not(#bg){position:relative}
+header>#pic{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;object-fit:cover}
+header>#pic:not([src]){display:none}
+h1{font-size:1.1rem;margin:0}#artist{color:#ddd;font-size:.85rem}
+main{padding:20px 16px 50vh}
+p{user-select:none;-webkit-touch-callout:none;font-size:1.65rem;font-weight:700;line-height:2.1;margin:0 0 10px;color:#ffffff66;cursor:pointer}
+p.on{color:#fff;font-size:1.9rem}rt{font-size:.5em;font-weight:400;color:#1ed760}
+footer{position:fixed;bottom:0;left:0;right:0;background:inherit;padding:10px 20px calc(12px + env(safe-area-inset-bottom));text-align:center}
+#bar{width:100%;accent-color:#1ed760}
+.t{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:#b3b3b3}
+#play{width:48px;height:48px;padding:0;background:#fff;color:#000}
+button{background:#1ed760;border:0;border-radius:99px;padding:14px 24px;font-weight:700;font-size:1rem}
+body{--c:#121212;background:var(--c)}footer{background:var(--c)}
+#sheet{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:60vh;overflow:auto;background:#282828;border-radius:16px 16px 0 0;padding:16px 20px 28px;line-height:1.6}
+#sheet[hidden]{display:none}#word{font-size:1.6rem;font-weight:700}#sheet a{color:#1ed760}#tr{border-top:1px solid #555;margin-top:12px;padding-top:12px}
+.w.sel{border-bottom:3px solid #1ed760}#install{margin-top:8px;padding:6px 14px;font-size:.85rem}#install[hidden]{display:none}
+.ctl{display:flex;gap:16px;align-items:center}.ctl button:not(#play){background:none;color:#fff;padding:8px;font-size:1.3rem}
+#lists{position:fixed;inset:0;z-index:4;background:#121212;overflow:auto;padding:20px}#lists[hidden]{display:none}
+.pl{display:flex;gap:12px;align-items:center;width:100%;background:none;color:#fff;text-align:left;padding:8px 0;border-radius:0}.pl img{width:48px;height:48px;object-fit:cover}
+</style>
+<header><div id="bg"></div><img id="pic" alt="" crossorigin="anonymous"><h1 id="title">うた</h1><div id="artist"></div><button id="install" hidden>Installer l’appli</button></header>
+<main id="main">Chargement…</main>
+<footer><input id="bar" type="range" min="0" max="1" value="0" aria-label="Position dans le morceau"><div class="t"><span id="now">0:00</span><div class="ctl"><button id="lib" aria-label="Mes playlists">☰</button><button id="prev" aria-label="Précédent">⏮</button><button id="play" aria-label="Lecture ou pause">▶</button><button id="next" aria-label="Suivant">⏭</button></div><span id="end">0:00</span></div></footer>
+<div id="lists" hidden></div>
+<div id="sheet" hidden><div id="word"></div><div id="mean"></div><div id="tr"></div><br><button id="add">Ajouter à Anki</button> <button id="close">Fermer</button></div>
+<script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
+<script>
+let CLIENT_ID;
+const REDIRECT = location.origin + location.pathname;
+const $ = id => document.getElementById(id);
+const store = localStorage;
+const shared = new URLSearchParams(location.search).get("client");
+if(shared) store.setItem("client", shared);
+CLIENT_ID = store.getItem("client");
+const SCOPE = "user-read-currently-playing user-modify-playback-state playlist-read-private playlist-read-collaborative";
+
+// Corrige un défaut de kuromoji avec les adresses https
+const open = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function(m, u, ...r){
+  return open.call(this, m, String(u).replace(/^https:\/(?!\/)/, "https://"), ...r);
+};
+
+async function login(){
+  const v = [...crypto.getRandomValues(new Uint8Array(48))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  store.setItem("verifier", v);
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id:CLIENT_ID, response_type:"code", redirect_uri:REDIRECT,
+    scope:SCOPE, code_challenge_method:"S256", code_challenge:challenge});
+}
+async function token(params){
+  const r = await fetch("https://accounts.spotify.com/api/token",{method:"POST",
+    body:new URLSearchParams({client_id:CLIENT_ID, ...params})});
+  if(!r.ok) return false;
+  const d = await r.json();
+  store.setItem("access", d.access_token);
+  if(params.grant_type === "authorization_code") store.setItem("scope", SCOPE);
+  if(d.refresh_token) store.setItem("refresh", d.refresh_token);
+  return true;
+}
+function showLogin(){
+  if(!CLIENT_ID){
+    $("main").innerHTML = '<input id="cid" placeholder="Ton Client ID Spotify"> <button>Enregistrer</button>';
+    $("main").querySelector("button").onclick = ()=>{
+      const v = $("cid").value.trim();
+      if(v){ CLIENT_ID = v; store.setItem("client", v); showLogin(); }
+    };
+    return;
+  }
+  $("main").innerHTML = "<button>Se connecter à Spotify</button>";
+  $("main").querySelector("button").onclick = login;
+}
+
+let tokenizer, current, lines = [], progress = 0, stamp = 0, playing = false, active = -1;
+const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0)-96));
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function furigana(text){
+  return tokenizer.tokenize(text).map(t=>{
+    const html = ruby(t);
+    if(!/[ぁ-ヿ一-龯々]/.test(t.surface_form)) return html;
+    const base = t.basic_form && t.basic_form !== "*" ? t.basic_form : t.surface_form;
+    return `<span class="w" data-w="${esc(base)}">${html}</span>`;
+  }).join("");
+}
+function ruby(t){
+    let s = t.surface_form, r = t.reading && hira(t.reading);
+    if(!r || !/[一-龯々]/.test(s)) return esc(s);
+    // Garde les kana du début et de la fin hors du furigana
+    let a = 0, b = 0;
+    while(a < s.length && s[a] === r[a]) a++;
+    while(b < s.length-a && s[s.length-1-b] === r[r.length-1-b]) b++;
+    return esc(s.slice(0,a)) + "<ruby>" + esc(s.slice(a,s.length-b)) + "<rt>" + r.slice(a,r.length-b) + "</rt></ruby>" + esc(s.slice(s.length-b));
+}
+
+async function loadLyrics(track){
+  const id = track.id;
+  $("title").textContent = track.name;
+  $("artist").textContent = track.artists.map(a=>a.name).join(", ");
+  $("main").textContent = "Recherche des paroles…";
+  lines = []; active = -1;
+  duration = track.duration_ms; $("bar").max = duration; $("end").textContent = clock(duration);
+  artistImage(track, id);
+  const q = new URLSearchParams({track_name:track.name, artist_name:track.artists[0].name});
+  let list = [];
+  try{ list = await (await fetch("https://lrclib.net/api/search?"+q)).json(); }
+  catch{ current = null; return; }
+  if(id !== current) return;
+  const near = list.filter(x=>Math.abs(x.duration - track.duration_ms/1000) < 4);
+  const hit = near.find(x=>x.syncedLyrics && /[ぁ-ヶ]/.test(x.syncedLyrics)) || near.find(x=>x.syncedLyrics) || near.find(x=>x.plainLyrics);
+  if(!hit){ $("main").textContent = "Pas de paroles trouvées pour ce morceau."; return; }
+  lines = (hit.syncedLyrics || hit.plainLyrics).split("\n").map(l=>{
+    const m = l.match(/^\[(\d+):([\d.]+)\]\s*(.*)/);
+    return m ? {t:(+m[1]*60 + +m[2])*1000, text:m[3]} : {t:null, text:l};
+  });
+  $("main").innerHTML = lines.map(l=>"<p"+">"+(furigana(l.text)||"♪")+"</p>").join("");
+  scrollTo(0,0);
+  $("main").querySelectorAll("p").forEach((p,i)=>{
+    p.onclick = ()=>{ if($("sheet").hidden && lines[i].t !== null) seek(lines[i].t); };
+    p.oncontextmenu = e=>{ e.preventDefault(); const w = e.target.closest(".w");
+      unmark(); w?.classList.add("sel");
+      lookup(w?.dataset.w, lines[i].text); };
+  });
+}
+
+let duration = 0, dragging = false, hold = 0;
+const clock = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0");
+const position = () => Math.min(duration, progress + (playing ? Date.now()-stamp : 0));
+const api = (path, method="GET", body) => fetch("https://api.spotify.com/v1/"+path, {method, body, headers:{Authorization:"Bearer "+store.getItem("access")}});
+async function artistImage(track, id){
+  let url = track.album.images[0]?.url;
+  try{ const a = await (await api("artists/"+track.artists[0].id)).json(); url = a.images?.[0]?.url || url; }catch{}
+  if(id !== current || !url) return;
+  tint(url); $("pic").src = url; $("bg").style.backgroundImage = `url("${url}")`;
+}
+function tint(url){
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = ()=>{
+    const c = document.createElement("canvas").getContext("2d");
+    c.drawImage(img,0,0,1,1);
+    const [r,g,b] = c.getImageData(0,0,1,1).data;
+    document.body.style.setProperty("--c", `rgb(${[r,g,b].map(v=>Math.round(v*.25+12))})`);
+  };
+  img.src = url;
+}
+async function translate(q){
+  const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=fr&dt=t&dt=bd&q="+encodeURIComponent(q));
+  const d = await r.json();
+  return {text:d[0].map(x=>x[0]).join(""), more:(d[1]||[]).map(x=>x[0]+" : "+x[1].slice(0,5).join(", "))};
+}
+let asked = 0, card = null;
+const unmark = ()=>document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));
+async function anki(action, params){
+  const r = await fetch("http://127.0.0.1:8765", {method:"POST", body:JSON.stringify({action, version:6, params})});
+  const d = await r.json();
+  if(d && d.error) throw new Error(d.error);
+  return d && d.result !== undefined ? d.result : d;
+}
+$("add").onclick = async ()=>{
+  const c = card, b = $("add");
+  b.textContent = "Ajout…";
+  try{
+    const models = await anki("modelNames");
+    const model = models.find(m=>/^(basic|basique|standard)$/i.test(m)) || models.find(m=>/basic|basique/i.test(m));
+    if(!model) throw new Error("aucun type de note Basique");
+    const f = await anki("modelFieldNames", {modelName:model});
+    const id = await anki("addNote", {note:{deckName:"YomiTan", modelName:model, fields:{[f[0]]:c.word, [f[1]]:c.back}, tags:["uta"]}});
+    if(!id) throw new Error("carte refusée, peut-être déjà présente");
+    b.textContent = "Ajouté ✓";
+  }catch(e){
+    b.textContent = "Ajouter à Anki";
+    alert(e instanceof TypeError ? "Impossible de joindre AnkiConnect Android. Démarre son service et vérifie le réglage CORS Host." : "Anki : " + e.message);
+  }
+};
+async function lookup(word, line){
+  const n = ++asked;
+  card = null; $("add").hidden = true; $("add").textContent = "Ajouter à Anki";
+  $("sheet").hidden = false;
+  $("word").innerHTML = word ? furigana(word) : "";
+  $("mean").textContent = word ? "Recherche…" : ""; $("tr").textContent = "Traduction…";
+  try{
+    const [w, l] = await Promise.all([word ? translate(word) : null, translate(line)]);
+    if(n !== asked) return;
+    if(w) $("mean").innerHTML = [w.text, ...w.more].map(esc).join("<br>") + `<br><a target="_blank" href="https://jisho.org/search/${encodeURIComponent(word)}">Voir sur Jisho</a>`;
+    $("tr").textContent = l.text;
+    if(w){
+      const reading = hira(tokenizer.tokenize(word).map(t=>t.reading || t.surface_form).join(""));
+      card = {word, back:[reading, w.text, ...w.more].map(esc).join("<br>") + "<hr>" + furigana(line).replace(/<\/?span[^>]*>/g,"") + "<br>" + esc(l.text)};
+      $("add").hidden = false;
+    }
+  }catch{ if(n === asked){ $("mean").textContent = ""; $("tr").textContent = "La traduction n’a pas répondu. Vérifie ta connexion et réessaie."; } }
+}
+$("close").onclick = ()=>{ $("sheet").hidden = true; active = -1; unmark(); };
+
+async function seek(ms){
+  const r = await api("me/player/seek?position_ms="+Math.round(ms), "PUT");
+  if(r.ok){ progress = ms; stamp = Date.now(); hold = stamp + 1500; }
+}
+$("bar").oninput = e => { dragging = true; $("now").textContent = clock(+e.target.value); };
+$("bar").onchange = async e => { await seek(+e.target.value); dragging = false; };
+$("play").onclick = async ()=>{
+  const r = await api("me/player/"+(playing?"pause":"play"), "PUT");
+  if(r.ok){ progress = position(); stamp = Date.now(); playing = !playing; hold = stamp + 1500; }
+};
+
+const noDevice = "Spotify n’a pas accepté. Ouvre Spotify, lance un morceau puis réessaie.";
+for(const [id, path] of [["prev","previous"],["next","next"]])
+  $(id).onclick = async ()=>{ const r = await api("me/player/"+path, "POST"); if(!r.ok) alert(noDevice); };
+$("lib").onclick = async ()=>{
+  const box = $("lists");
+  box.hidden = false; box.innerHTML = "<button>Fermer</button><p>Chargement…</p>";
+  box.firstChild.onclick = ()=>{ box.hidden = true; };
+  const r = await api("me/playlists?limit=50");
+  if(!r.ok){ box.querySelector("p").textContent = "Impossible de charger les playlists (erreur "+r.status+")."; return; }
+  const items = (await r.json()).items.filter(Boolean);
+  box.querySelector("p").textContent = items.length ? "Mes playlists" : "Aucune playlist.";
+  for(const pl of items){
+    const b = document.createElement("button"), img = document.createElement("img");
+    b.className = "pl"; img.src = pl.images?.[0]?.url || "icon-192.png";
+    b.append(img, pl.name);
+    b.onclick = async ()=>{
+      const r = await api("me/player/play", "PUT", JSON.stringify({context_uri:pl.uri}));
+      if(r.ok) box.hidden = true; else alert(noDevice);
+    };
+    box.append(b);
+  }
+};
+
+async function poll(){
+  let wait = 3000;
+  try{
+    const sent = Date.now();
+    const r = await api("me/player/currently-playing");
+    if(r.status === 401){
+      if(!await token({grant_type:"refresh_token", refresh_token:store.getItem("refresh")})) return showLogin();
+    } else if(r.status === 200){
+      const d = await r.json();
+      if(sent > hold){ playing = d.is_playing; progress = d.progress_ms; stamp = (sent + Date.now())/2; }
+      if(d.item && d.item.type === "track" && d.item.id !== current){ current = d.item.id; loadLyrics(d.item); }
+    } else if(r.status === 204){ if(!current) $("main").textContent = "Lance un morceau dans Spotify."; }
+    else { $("main").textContent = "Spotify répond : erreur " + r.status; wait = 30000; }
+  }catch{}
+  setTimeout(poll, wait);
+}
+
+setInterval(()=>{
+  const now = position();
+  $("play").textContent = playing ? "❚❚" : "▶";
+  if(!dragging){ $("bar").value = now; $("now").textContent = clock(now); }
+  const i = lines.findLastIndex(l=>l.t!==null && l.t<=now);
+  if(i === active || !$("sheet").hidden) return;
+  const p = $("main").querySelectorAll("p");
+  p.forEach(x=>x.classList.remove("on"));
+  p[i]?.classList.add("on");
+  p[i]?.scrollIntoView({block:"center", behavior:"smooth"});
+  active = i;
+},250);
+
+let prompter;
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); prompter = e; $("install").hidden = false; });
+$("install").onclick = ()=>{ prompter.prompt(); $("install").hidden = true; };
+
+(async()=>{
+  const code = new URLSearchParams(location.search).get("code");
+  if(code){
+    await token({grant_type:"authorization_code", code, redirect_uri:REDIRECT, code_verifier:store.getItem("verifier")});
+    history.replaceState(null,"",REDIRECT);
+  }
+  if(!CLIENT_ID || !store.getItem("access") || store.getItem("scope") !== SCOPE) return showLogin();
+  kuromoji.builder({dicPath:"https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"}).build((e,t)=>{
+    if(e){ $("main").textContent = "Le dictionnaire n’a pas chargé. Recharge la page."; return; }
+    tokenizer = t; poll();
+  });
+})();
+</script>
+</html>
