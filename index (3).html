@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>うた</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#121212">
+<style>
+body{margin:0;background:#121212;transition:background .6s;color:#fff;font-family:system-ui,"Noto Sans JP",sans-serif}
+header{position:sticky;top:0;z-index:2;overflow:hidden;background:#121212;padding:24px 96px 24px 20px;min-height:48px}
+#bg{position:absolute;inset:-30px;background:center/cover;filter:blur(14px) brightness(.45)}
+header>:not(#bg){position:relative}
+header>#pic{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;object-fit:cover}
+header>#pic:not([src]){display:none}
+h1{font-size:1.1rem;margin:0}#artist{color:#ddd;font-size:.85rem}
+main{padding:20px 16px 50vh}
+p{user-select:none;-webkit-touch-callout:none;font-size:1.65rem;font-weight:700;line-height:2.1;margin:0 0 10px;color:#ffffff66;cursor:pointer}
+p.on{color:#fff;font-size:1.9rem}rt{font-size:.5em;font-weight:400;color:#1ed760}
+footer{position:fixed;bottom:0;left:0;right:0;background:inherit;padding:10px 20px calc(12px + env(safe-area-inset-bottom));text-align:center}
+#bar{width:100%;accent-color:#1ed760}
+.t{display:flex;justify-content:space-between;align-items:center;font-size:.75rem;color:#b3b3b3}
+#play{width:48px;height:48px;padding:0;background:#fff;color:#000}
+button{background:#1ed760;border:0;border-radius:99px;padding:14px 24px;font-weight:700;font-size:1rem}
+body{--c:#121212;background:var(--c)}footer{background:var(--c)}
+#sheet{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:60vh;overflow:auto;background:#282828;border-radius:16px 16px 0 0;padding:16px 20px 28px;line-height:1.6}
+#sheet[hidden]{display:none}#word{font-size:1.6rem;font-weight:700}#sheet a{color:#1ed760}#tr{border-top:1px solid #555;margin-top:12px;padding-top:12px}
+.w.sel{border-bottom:3px solid #1ed760}#install{margin-top:8px;padding:6px 14px;font-size:.85rem}#install[hidden]{display:none}
+.ctl{display:flex;gap:6px;align-items:center}.ctl button:not(#play){background:none;color:#fff;padding:8px;font-size:1.3rem}
+#lists{position:fixed;inset:0;z-index:4;background:#121212;overflow:auto;padding:20px}#lists[hidden]{display:none}
+.pl{display:flex;gap:12px;align-items:center;width:100%;background:none;color:#fff;text-align:left;padding:8px 0;border-radius:0}.pl img{width:48px;height:48px;object-fit:cover}
+.t{display:grid;grid-template-columns:1fr auto 1fr}#end{text-align:right}#now{text-align:left}
+header{padding-left:60px}#menu{position:absolute;left:8px;top:8px;background:none;color:#fff;padding:8px;font-size:1.4rem}
+p{font-size:calc(1.65rem*var(--fs,1))}p.on{font-size:calc(1.9rem*var(--fs,1))}.nofu rt{display:none}
+#home{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--c);padding:20px}#home[hidden]{display:none}#lists{z-index:5}
+#home h2{font-size:1.1rem;margin:28px 0 10px}#me{width:44px;height:44px;border-radius:50%;padding:0;background:#333 center/cover;color:#fff}
+.card{display:flex;gap:12px;align-items:center;width:100%;border-radius:12px;background:#ffffff14;color:#fff;text-align:left;padding:12px}
+.card img,#row img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+#row{display:flex;gap:12px;overflow-x:auto}#row button{flex:0 0 108px;background:none;color:#fff;padding:0;border-radius:8px;font-size:.8rem}#row img,#row i{display:grid;place-items:center;width:108px;height:108px;background:#282828;font-style:normal;font-size:2rem;margin-bottom:6px;border-radius:6px}
+.line{display:flex;gap:8px;align-items:center}.line .pl{flex:1}.star{background:none;color:#1ed760;font-size:1.5rem;padding:8px}
+label[hidden]{display:none}label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0}select{background:#333;color:#fff;border:0;border-radius:8px;padding:8px;max-width:60%}
+html:has(#home:not([hidden]),#lists:not([hidden]),#sheet:not([hidden])){overflow:hidden}#home,#lists,#sheet{overscroll-behavior:contain}
+header{padding-left:48px}#menu{left:8px;top:50%;transform:translateY(-50%);opacity:.5;padding:6px}#menu svg{display:block}
+#playing{position:relative;overflow:hidden;margin:0 -20px;width:calc(100% + 40px);border-radius:0;padding:20px;font-size:1rem}
+#playbg{position:absolute;inset:-30px;background:center/cover;filter:blur(16px) brightness(.45)}#playing>:not(#playbg){position:relative}
+#words img{width:32px;height:32px;border-radius:6px}
+header>#menu{position:absolute;left:8px;top:50%;transform:translateY(-50%)}
+#lists{background:var(--c)}
+#mini{position:sticky;top:-20px;z-index:2;display:flex;gap:10px;align-items:center;margin:-20px -20px 12px;padding:12px 20px;background:var(--c);border-bottom:1px solid #ffffff22}
+#mini img{width:44px;height:44px;border-radius:6px}#mini span{flex:1;font-weight:700;font-size:.9rem}#mini button{width:40px;height:40px;padding:0;background:#fff;color:#000}
+.hero{position:relative;overflow:hidden;margin:12px -20px;padding:20px;text-align:center}.hero div{position:absolute;inset:-30px;background:center/cover;filter:blur(18px) brightness(.5)}.hero img{position:relative;width:150px;height:150px;object-fit:cover;border-radius:8px}
+.ctl .on{color:#1ed760!important}.fr{display:block;font-size:.95rem;font-weight:400;line-height:1.5;color:#ddd}
+</style>
+<header><div id="bg"></div><button id="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button><img id="pic" alt="" crossorigin="anonymous"><h1 id="title">うた</h1><div id="artist"></div><button id="install" hidden>Installer l’appli</button></header>
+<main id="main">Chargement…</main>
+<footer><input id="bar" type="range" min="0" max="1" value="0" aria-label="Position dans le morceau"><div class="t"><span id="now">0:00</span><div class="ctl"><button id="loop" aria-label="Répéter la ligne">🔂</button><button id="prev" aria-label="Précédent">⏮</button><button id="play" aria-label="Lecture ou pause">▶</button><button id="next" aria-label="Suivant">⏭</button><button id="trad" aria-label="Traduction sous la ligne">訳</button></div><span id="end">0:00</span></div></footer>
+<div id="home"><button id="me" aria-label="Paramètres">⚙</button>
+<h2>En cours</h2><button class="card" id="playing"><span id="playbg"></span><img id="cover" src="icon-192.png" alt=""><span id="nt">Aucun morceau</span></button>
+<h2>Mes playlists</h2><div id="row"></div>
+<h2>Mon japonais</h2><button class="card" id="words"><img src="anki.png" alt="" onerror="this.replaceWith('📚')"> Mes mots ajoutés</button></div>
+<div id="lists" hidden></div>
+<div id="sheet" hidden><div id="word"></div><div id="mean"></div><div id="tr"></div><label id="deckbox">Paquet Anki<select id="deck"></select></label><button id="fix">Corriger la lecture</button> <button id="add">Ajouter à Anki</button> <button id="close">Fermer</button></div>
+<script src="https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/build/kuromoji.js"></script>
+<script>
+let CLIENT_ID;
+const REDIRECT = location.origin + location.pathname;
+const $ = id => document.getElementById(id);
+const store = localStorage;
+const shared = new URLSearchParams(location.search).get("client");
+if(shared) store.setItem("client", shared);
+CLIENT_ID = store.getItem("client");
+const SCOPE = "user-read-currently-playing user-modify-playback-state playlist-read-private playlist-read-collaborative";
+
+// Corrige un défaut de kuromoji avec les adresses https
+const open = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function(m, u, ...r){
+  return open.call(this, m, String(u).replace(/^https:\/(?!\/)/, "https://"), ...r);
+};
+
+async function login(){
+  const v = [...crypto.getRandomValues(new Uint8Array(48))].map(b=>b.toString(16).padStart(2,"0")).join("");
+  store.setItem("verifier", v);
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+  const challenge = btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"");
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id:CLIENT_ID, response_type:"code", redirect_uri:REDIRECT,
+    scope:SCOPE, code_challenge_method:"S256", code_challenge:challenge});
+}
+async function token(params){
+  const r = await fetch("https://accounts.spotify.com/api/token",{method:"POST",
+    body:new URLSearchParams({client_id:CLIENT_ID, ...params})});
+  if(!r.ok) return false;
+  const d = await r.json();
+  store.setItem("access", d.access_token);
+  if(params.grant_type === "authorization_code") store.setItem("scope", SCOPE);
+  if(d.refresh_token) store.setItem("refresh", d.refresh_token);
+  return true;
+}
+function showLogin(){
+  $("home").hidden = true;
+  if(!CLIENT_ID){
+    $("main").innerHTML = '<input id="cid" placeholder="Ton Client ID Spotify"> <button>Enregistrer</button>';
+    $("main").querySelector("button").onclick = ()=>{
+      const v = $("cid").value.trim();
+      if(v){ CLIENT_ID = v; store.setItem("client", v); showLogin(); }
+    };
+    return;
+  }
+  $("main").innerHTML = "<button>Se connecter à Spotify</button>";
+  $("main").querySelector("button").onclick = login;
+}
+
+let tokenizer, current, lines = [], progress = 0, stamp = 0, playing = false, active = -1;
+const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0)-96));
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const READINGS = {"一人前":"いちにんまえ","二人":"ふたり","一人":"ひとり","独り":"ひとり","今日":"きょう","明日":"あした","昨日":"きのう","今朝":"けさ","大人":"おとな","二十歳":"はたち","一人ぼっち":"ひとりぼっち"};
+const load = (k, d) => { try{ return JSON.parse(store.getItem(k)) ?? d; }catch{ return d; } };
+const save = (k, v) => store.setItem(k, JSON.stringify(v));
+const readings = () => ({...READINGS, ...load("readings", {})});
+function furigana(text){
+  const table = readings();
+  const keys = Object.keys(table).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  return text.replace(/ニ(?=人)/g,"二").split(new RegExp("("+keys.join("|")+")")).map((part,i)=>
+    i%2 ? `<span class="w" data-w="${esc(part)}">${ruby({surface_form:part, reading:table[part]})}</span>` : part ? seg(part) : "").join("");
+}
+const readingOf = w => readings()[w] || hira(tokenizer.tokenize(w).map(t=>t.reading || t.surface_form).join(""));
+function seg(text){
+  return tokenizer.tokenize(text).map(t=>{
+    const html = ruby(t);
+    if(!/[ぁ-ヿ一-龯々]/.test(t.surface_form)) return html;
+    const base = t.basic_form && t.basic_form !== "*" ? t.basic_form : t.surface_form;
+    return `<span class="w" data-w="${esc(base)}">${html}</span>`;
+  }).join("");
+}
+function ruby(t){
+    let s = t.surface_form, r = t.reading && hira(t.reading);
+    if(!r || !/[一-龯々]/.test(s)) return esc(s);
+    // Garde les kana du début et de la fin hors du furigana
+    let a = 0, b = 0;
+    while(a < s.length && s[a] === r[a]) a++;
+    while(b < s.length-a && s[s.length-1-b] === r[r.length-1-b]) b++;
+    return esc(s.slice(0,a)) + "<ruby>" + esc(s.slice(a,s.length-b)) + "<rt>" + r.slice(a,r.length-b) + "</rt></ruby>" + esc(s.slice(s.length-b));
+}
+
+async function loadLyrics(track){
+  const id = track.id;
+  $("title").textContent = track.name;
+  $("artist").textContent = track.artists.map(a=>a.name).join(", ");
+  $("main").textContent = "Recherche des paroles…";
+  lines = []; active = -1;
+  $("nt").textContent = track.name+" · "+track.artists.map(a=>a.name).join(", "); $("cover").src = track.album.images[0]?.url || "icon-192.png";
+  $("playbg").style.backgroundImage = `url("${$("cover").src}")`;
+  duration = track.duration_ms; $("bar").max = duration; $("end").textContent = clock(duration);
+  artistImage(track, id);
+  if(track.album.images[0]) tint(track.album.images[0].url);
+  repeat = null; $("loop").classList.remove("on");
+  const q = new URLSearchParams({track_name:track.name, artist_name:track.artists[0].name});
+  let hit = load("ly:"+id, null);
+  if(!hit){
+  let list = [];
+  try{ list = await (await fetch("https://lrclib.net/api/search?"+q)).json(); }
+  catch{ current = null; return; }
+  if(id !== current) return;
+  const near = list.filter(x=>Math.abs(x.duration - track.duration_ms/1000) < 4);
+  hit = near.find(x=>x.syncedLyrics && /[ぁ-ヶ]/.test(x.syncedLyrics)) || near.find(x=>x.syncedLyrics) || near.find(x=>x.plainLyrics);
+  if(!hit){ $("main").textContent = "Pas de paroles trouvées pour ce morceau."; return; }
+    const kept = [id, ...load("lyids", []).filter(x=>x!==id)];
+    kept.splice(60).forEach(x=>store.removeItem("ly:"+x));
+    try{ save("lyids", kept); save("ly:"+id, {syncedLyrics:hit.syncedLyrics, plainLyrics:hit.plainLyrics}); }catch{}
+  }
+  await ready;
+  if(id !== current) return;
+  lines = (hit.syncedLyrics || hit.plainLyrics).split("\n").map(l=>{
+    const m = l.match(/^\[(\d+):([\d.]+)\]\s*(.*)/);
+    return m ? {t:(+m[1]*60 + +m[2])*1000, text:m[3]} : {t:null, text:l};
+  });
+  $("main").innerHTML = lines.map(l=>"<p"+">"+(furigana(l.text)||"♪")+"</p>").join("");
+  scrollTo(0,0);
+  $("main").querySelectorAll("p").forEach((p,i)=>{
+    p.onclick = ()=>{ if($("sheet").hidden && lines[i].t !== null) seek(lines[i].t); };
+    p.oncontextmenu = e=>{ e.preventDefault(); const w = e.target.closest(".w");
+      unmark(); w?.classList.add("sel");
+      lookup(w?.dataset.w, lines[i].text); };
+  });
+}
+
+let duration = 0, dragging = false, hold = 0;
+const clock = ms => Math.floor(ms/60000) + ":" + String(Math.floor(ms/1000)%60).padStart(2,"0");
+const position = () => Math.min(duration, progress + (playing ? Date.now()-stamp : 0));
+const api = (path, method="GET", body) => fetch("https://api.spotify.com/v1/"+path, {method, body, headers:{Authorization:"Bearer "+store.getItem("access")}});
+async function artistImage(track, id){
+  let url = track.album.images[0]?.url;
+  try{ const a = await (await api("artists/"+track.artists[0].id)).json(); url = a.images?.[0]?.url || url; }catch{}
+  if(id !== current || !url) return;
+  $("pic").src = url; $("bg").style.backgroundImage = `url("${url}")`;
+}
+function tint(url){
+  const img = new Image(); img.crossOrigin = "anonymous";
+  img.onload = ()=>{
+    const c = document.createElement("canvas").getContext("2d");
+    c.drawImage(img,0,0,24,24);
+    const d = c.getImageData(0,0,24,24).data, sum = [0,0,0]; let total = 0;
+    for(let i=0;i<d.length;i+=4){
+      const w = (Math.max(d[i],d[i+1],d[i+2]) - Math.min(d[i],d[i+1],d[i+2]))**2 + 1;
+      for(let k=0;k<3;k++) sum[k] += d[i+k]*w;
+      total += w;
+    }
+    const rgb = sum.map(v=>v/total), max = Math.max(...rgb, 1);
+    document.body.style.setProperty("--c", `rgb(${rgb.map(v=>Math.round(v*Math.min(1,70/max)+10))})`);
+  };
+  img.src = url;
+}
+async function translate(q){
+  try{
+    const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=ja&tl=fr&dt=t&dt=bd&q="+encodeURIComponent(q));
+    if(!r.ok) throw new Error("Google "+r.status);
+    const d = await r.json();
+    return {text:d[0].map(x=>x[0]).join(""), more:(d[1]||[]).map(x=>x[0]+" : "+x[1].slice(0,5).join(", "))};
+  }catch(first){
+    const r = await fetch("https://api.mymemory.translated.net/get?langpair=ja|fr&q="+encodeURIComponent(q));
+    const d = await r.json();
+    if(Number(d.responseStatus) !== 200) throw new Error(first.message+", secours "+d.responseStatus);
+    return {text:d.responseData.translatedText, more:[]};
+  }
+}
+let asked = 0, card = null;
+const unmark = ()=>document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));
+async function anki(action, params){
+  const r = await fetch("http://127.0.0.1:8765", {method:"POST", body:JSON.stringify({action, version:6, params})});
+  const d = await r.json();
+  if(d && d.error) throw new Error(d.error);
+  return d && d.result !== undefined ? d.result : d;
+}
+$("add").onclick = async ()=>{
+  const c = card, b = $("add");
+  b.textContent = "Ajout…";
+  try{
+    const models = await anki("modelNames");
+    const model = models.find(m=>/^(basic|basique|standard)$/i.test(m)) || models.find(m=>/basic|basique/i.test(m));
+    if(!model) throw new Error("aucun type de note Basique");
+    const f = await anki("modelFieldNames", {modelName:model});
+    const id = await anki("addNote", {note:{deckName:$("deck").value, modelName:model, fields:{[f[0]]:c.word, [f[1]]:c.back}, tags:["uta"]}});
+    if(!id) throw new Error("carte refusée, peut-être déjà présente");
+    save("words", [{w:c.word, r:readingOf(c.word)}, ...load("words", [])].slice(0,200));
+    b.textContent = "Ajouté ✓";
+  }catch(e){
+    b.textContent = "Ajouter à Anki";
+    alert(e instanceof TypeError ? "Impossible de joindre AnkiConnect Android. Démarre son service et vérifie le réglage CORS Host." : "Anki : " + e.message);
+  }
+};
+async function lookup(word, line){
+  const n = ++asked;
+  card = null; $("add").hidden = true; $("add").textContent = "Ajouter à Anki";
+  $("sheet").hidden = false;
+  $("word").innerHTML = word ? furigana(word) : "";
+  $("fix").hidden = $("deckbox").hidden = !word; chosen = word; if(word) fillDecks($("deck"));
+  $("mean").textContent = word ? "Recherche…" : ""; $("tr").textContent = "Traduction…";
+  try{
+    const [w, l] = await Promise.all([word ? translate(word) : null, translate(line)]);
+    if(n !== asked) return;
+    if(w) $("mean").innerHTML = [w.text, ...w.more].map(esc).join("<br>") + `<br><a target="_blank" href="https://jisho.org/search/${encodeURIComponent(word)}">Voir sur Jisho</a>`;
+    $("tr").textContent = l.text;
+    if(w){
+      const reading = readingOf(word);
+      card = {word, back:[reading, w.text, ...w.more].map(esc).join("<br>") + "<hr>" + furigana(line).replace(/<\/?span[^>]*>/g,"") + "<br>" + esc(l.text)};
+      $("add").hidden = false;
+    }
+  }catch(e){ if(n === asked){ $("mean").textContent = ""; $("tr").textContent = "La traduction n’a pas répondu ("+e.message+")."; } }
+}
+$("close").onclick = ()=>{ $("sheet").hidden = true; active = -1; unmark(); };
+
+async function seek(ms){
+  const r = await api("me/player/seek?position_ms="+Math.round(ms), "PUT");
+  if(r.ok){ progress = ms; stamp = Date.now(); hold = stamp + 1500; }
+}
+$("bar").oninput = e => { dragging = true; $("now").textContent = clock(+e.target.value); };
+$("bar").onchange = async e => { await seek(+e.target.value); dragging = false; };
+$("play").onclick = async ()=>{
+  const r = await api("me/player/"+(playing?"pause":"play"), "PUT");
+  if(r.ok){ progress = position(); stamp = Date.now(); playing = !playing; hold = stamp + 1500; }
+};
+
+const noDevice = "Spotify n’a pas accepté. Ouvre Spotify, lance un morceau puis réessaie.";
+for(const [id, path] of [["prev","previous"],["next","next"]])
+  $(id).onclick = async ()=>{ const r = await api("me/player/"+path, "POST"); if(!r.ok) alert(noDevice); };
+let chosen, lists = null, offset = load("offset", 0), lock;
+async function fillDecks(sel){
+  const last = load("deck", "YomiTan");
+  const show = names => { sel.replaceChildren(...names.map(n=>new Option(n, n, false, n === load("deck", "YomiTan")))); };
+  show([last]);
+  sel.onchange = ()=>save("deck", sel.value);
+  sel.parentNode.nextElementSibling?.matches(".warn") && sel.parentNode.nextElementSibling.remove();
+  try{ show(await anki("deckNames")); }
+  catch{ sel.parentNode.after(el("small", "Liste des paquets illisible : démarre le service AnkiConnect Android, puis rouvre ce panneau.", "warn")); }
+}
+$("fix").onclick = ()=>{
+  const v = prompt("Lecture de "+chosen+" en hiragana (vide = automatique)", readingOf(chosen));
+  if(v === null) return;
+  const mine = load("readings", {});
+  if(v.trim()) mine[chosen] = v.trim(); else delete mine[chosen];
+  save("readings", mine);
+  $("main").querySelectorAll("p").forEach((p,i)=>p.innerHTML = furigana(lines[i].text) || "♪");
+  $("word").innerHTML = furigana(chosen);
+  if(card){ const old = card.back.split("<br>"); old[0] = esc(readingOf(chosen)); card.back = old.join("<br>"); }
+};
+const el = (tag, text, cls) => { const e = document.createElement(tag); if(text) e.textContent = text; if(cls) e.className = cls; return e; };
+function panel(title){
+  const box = $("lists"), close = el("button", "← Retour");
+  close.onclick = ()=>{ box.hidden = true; };
+  const mini = el("div"), img = el("img"), name = el("span"), pp = el("button", playing ? "❚❚" : "▶");
+  mini.id = "mini"; img.src = $("cover").src; name.textContent = $("title").textContent;
+  name.onclick = img.onclick = ()=>{ $("lists").hidden = $("home").hidden = true; active = -1; };
+  pp.onclick = ()=>$("play").click();
+  mini.append(img, name, pp);
+  box.replaceChildren(mini, close, el("h2", title)); box.hidden = false; box.scrollTop = 0;
+  return box;
+}
+const art = x => x.images?.[0]?.url || "icon-192.png";
+async function getLists(){
+  if(lists) return lists;
+  let all = [], r, d;
+  do{
+    r = await api("me/playlists?limit=50&offset="+all.length);
+    if(!r.ok) throw new Error(r.status);
+    d = await r.json(); all.push(...d.items);
+  }while(d.next && all.length < 300);
+  return lists = all.filter(Boolean);
+}
+const tile = (label, src, go) => {
+  const b = el("button"), pic = el(src ? "img" : "i", src ? "" : "＋");
+  if(src) pic.src = src;
+  b.append(pic, label); b.onclick = go; return b;
+};
+async function drawRow(){
+  try{
+    const all = await getLists(), pins = load("pins", null);
+    const shown = pins ? all.filter(p=>pins.includes(p.id)) : all.slice(0,5);
+    $("row").replaceChildren(...shown.map(p=>tile(p.name, art(p), ()=>openList(p))), tile("Playlists", "", allLists));
+  }catch(e){ $("row").textContent = "Playlists indisponibles (erreur "+e.message+")."; }
+}
+async function allLists(){
+  const box = panel("Playlists");
+  box.append(el("small", "★ = affichée sur le menu"));
+  const all = await getLists(), pins = new Set(load("pins", all.slice(0,5).map(p=>p.id)));
+  for(const p of all){
+    const line = el("div", "", "line"), open = el("button", "", "pl"), img = el("img"), star = el("button", pins.has(p.id)?"★":"☆", "star");
+    img.src = art(p); open.append(img, p.name); open.onclick = ()=>openList(p);
+    star.onclick = ()=>{ pins.has(p.id) ? pins.delete(p.id) : pins.add(p.id); star.textContent = pins.has(p.id)?"★":"☆"; save("pins", [...pins]); drawRow(); };
+    line.append(open, star); box.append(line);
+  }
+}
+async function playList(p, uri){
+  await api("me/player/shuffle?state="+load("shuffle", false), "PUT");
+  const r = await api("me/player/play", "PUT", JSON.stringify({context_uri:p.uri, ...(uri && {offset:{uri}})}));
+  if(!r.ok) return alert(noDevice);
+  hold = 0;
+}
+async function openList(p){
+  const box = panel(p.name), hero = el("div", "", "hero"), back = el("div"), cover = el("img");
+  cover.src = art(p); back.style.backgroundImage = `url("${art(p)}")`; hero.append(back, cover); box.querySelector("h2").before(hero);
+  const label = el("label", "Lecture aléatoire"), mix = el("input"), go = el("button", "▶ Lire la playlist");
+  mix.type = "checkbox"; mix.checked = load("shuffle", false); mix.onchange = ()=>save("shuffle", mix.checked);
+  label.append(mix); go.onclick = ()=>playList(p);
+  const more = el("button", "Voir plus"); let n = 0;
+  box.append(label, go, more);
+  more.onclick = async ()=>{
+    const r = await api(`playlists/${p.id}/items?limit=50&offset=${n}`);
+    if(!r.ok){ more.replaceWith(el("p", "Spotify ne montre pas les titres de cette playlist (souvent celles des autres). Tu peux quand même la lancer.")); return; }
+    const d = await r.json(); n += d.items.length;
+    for(const x of d.items){
+      const t = x.item || x.track;
+      if(!t?.uri) continue;
+      const b = el("button", "", "pl"), img = el("img");
+      img.src = t.album?.images?.at(-1)?.url || "icon-192.png";
+      b.append(img, t.name + " · " + (t.artists || []).map(a=>a.name).join(", "));
+      b.onclick = ()=>playList(p, t.uri); more.before(b);
+    }
+    more.hidden = !d.next;
+  };
+  more.onclick();
+}
+function apply(){
+  document.body.style.setProperty("--fs", load("size", 1));
+  document.body.classList.toggle("nofu", !load("furi", true));
+}
+async function awake(){
+  try{
+    if(load("awake", false) && document.visibilityState === "visible") lock = await navigator.wakeLock.request("screen");
+    else { await lock?.release(); lock = null; }
+  }catch{}
+}
+document.addEventListener("visibilitychange", awake);
+function settings(){
+  const box = panel("Paramètres");
+  const pick = (text, key, def, options) => {
+    const l = el("label", text), sel = el("select");
+    for(const [name, v] of options) sel.add(new Option(name, JSON.stringify(v), false, load(key, def) === v));
+    sel.onchange = ()=>{ save(key, JSON.parse(sel.value)); offset = load("offset", 0); apply(); awake(); };
+    l.append(sel); box.append(l);
+  };
+  const yes = [["Oui",true],["Non",false]];
+  pick("Taille des paroles", "size", 1, [["Petite",.8],["Normale",1],["Grande",1.2]]);
+  pick("Furigana", "furi", true, yes);
+  pick("Décalage des paroles", "offset", 0, [["1 s de retard",-1000],["0,5 s de retard",-500],["Aucun",0],["0,5 s d’avance",500],["1 s d’avance",1000]]);
+  pick("Garder l’écran allumé", "awake", false, yes);
+  pick("Ouvrir sur le menu", "start", true, yes);
+  const l = el("label", "Paquet Anki par défaut"), deck = el("select");
+  l.append(deck); box.append(l); fillDecks(deck);
+  const out = el("button", "Se déconnecter");
+  out.onclick = ()=>{ if(confirm("Se déconnecter de Spotify ?")){ ["access","refresh","scope"].forEach(k=>store.removeItem(k)); location.reload(); } };
+  box.append(out);
+}
+async function profile(){
+  try{
+    const me = await (await api("me")).json(), url = me.images?.[0]?.url;
+    if(url){ $("me").style.backgroundImage = `url("${url}")`; $("me").textContent = ""; }
+  }catch{}
+}
+$("me").onclick = settings;
+$("menu").onclick = ()=>{ $("home").hidden = false; drawRow(); };
+$("playing").onclick = ()=>{ $("home").hidden = true; active = -1; };
+$("words").onclick = ()=>{
+  const box = panel("Mes mots ajoutés"), all = load("words", []);
+  box.append(...(all.length ? all.map(x=>el("p", x.w+"（"+x.r+"）")) : [el("small", "Les prochains mots envoyés à Anki apparaîtront ici.")]));
+};
+
+async function poll(){
+  let wait = 3000;
+  try{
+    const sent = Date.now();
+    const r = await api("me/player/currently-playing");
+    if(r.status === 401){
+      if(!await token({grant_type:"refresh_token", refresh_token:store.getItem("refresh")})) return showLogin();
+    } else if(r.status === 200){
+      const d = await r.json();
+      if(sent > hold){ playing = d.is_playing; progress = d.progress_ms; stamp = (sent + Date.now())/2; }
+      if(d.item && d.item.type === "track" && d.item.id !== current){ current = d.item.id; loadLyrics(d.item); }
+    } else if(r.status === 204){ if(!current) $("main").textContent = "Lance un morceau dans Spotify."; }
+    else { $("main").textContent = "Spotify répond : erreur " + r.status; wait = 30000; }
+  }catch{}
+  setTimeout(poll, wait);
+}
+
+let repeat = null, looping = false;
+const french = new Map();
+async function showFrench(){
+  document.querySelectorAll(".fr").forEach(x=>x.remove());
+  const p = $("main").querySelectorAll("p")[active], text = lines[active]?.text;
+  if(!load("trad", false) || !p || !text) return;
+  try{
+    if(!french.has(text)) french.set(text, (await translate(text)).text);
+    if(p.classList.contains("on") && !p.querySelector(".fr")){ const f = el("span", french.get(text), "fr"); p.append(f); }
+  }catch{}
+}
+$("trad").classList.toggle("on", load("trad", false));
+$("trad").onclick = ()=>{ save("trad", !load("trad", false)); $("trad").classList.toggle("on", load("trad", false)); showFrench(); };
+$("loop").onclick = ()=>{
+  const l = lines[active];
+  repeat = repeat || l?.t == null ? null : {from:l.t, to:lines.slice(active+1).find(x=>x.t!==null)?.t ?? duration-500};
+  $("loop").classList.toggle("on", !!repeat);
+};
+const arm = ()=>{ if(!history.state) history.pushState({trap:1}, ""); };
+addEventListener("click", arm, true);
+addEventListener("popstate", ()=>{
+  if(!$("sheet").hidden) $("close").click();
+  else if(!$("lists").hidden) $("lists").hidden = true;
+  else if($("home").hidden){ $("home").hidden = false; drawRow(); }
+  else return;
+  arm();
+});
+
+setInterval(()=>{
+  const m = $("mini");
+  if(m){ m.children[0].src = $("cover").src; m.children[1].textContent = $("title").textContent; m.children[2].textContent = playing ? "❚❚" : "▶"; }
+  if(repeat && !looping && playing && position()+offset >= repeat.to){ looping = true; seek(repeat.from-offset).finally(()=>looping = false); }
+  const now = position();
+  $("play").textContent = playing ? "❚❚" : "▶";
+  if(!dragging){ $("bar").value = now; $("now").textContent = clock(now); }
+  const i = lines.findLastIndex(l=>l.t!==null && l.t<=now+offset);
+  if(i === active || !$("sheet").hidden || !$("home").hidden || !$("lists").hidden) return;
+  const p = $("main").querySelectorAll("p");
+  p.forEach(x=>x.classList.remove("on"));
+  p[i]?.classList.add("on");
+  p[i]?.scrollIntoView({block:"center", behavior:"smooth"});
+  active = i;
+  showFrench();
+},250);
+
+let prompter;
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); prompter = e; $("install").hidden = false; });
+$("install").onclick = ()=>{ prompter.prompt(); $("install").hidden = true; };
+
+navigator.serviceWorker?.register("sw.js");
+const ready = new Promise(done=>{
+  kuromoji.builder({dicPath:"https://cdn.jsdelivr.net/npm/kuromoji@0.1.2/dict/"}).build((e,t)=>{
+    if(e){ $("main").textContent = "Le dictionnaire n’a pas chargé. Recharge la page."; return; }
+    tokenizer = t; done();
+  });
+});
+
+(async()=>{
+  const code = new URLSearchParams(location.search).get("code");
+  if(code){
+    await token({grant_type:"authorization_code", code, redirect_uri:REDIRECT, code_verifier:store.getItem("verifier")});
+    history.replaceState(null,"",REDIRECT);
+  }
+  apply(); awake();
+  if(!CLIENT_ID || !store.getItem("access") || store.getItem("scope") !== SCOPE) return showLogin();
+  if(!load("start", true)) $("home").hidden = true;
+  poll().then(()=>{ profile(); drawRow(); });
+})();
+</script>
+</html>
